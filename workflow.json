@@ -1,0 +1,254 @@
+{
+  "name": "Agente IA - Respuestas desde Notion por WhatsApp y Email",
+  "nodes": [
+    {
+      "id": 1,
+      "name": "WhatsApp Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [
+        100,
+        100
+      ],
+      "parameters": {
+        "path": "whatsapp-in",
+        "method": "POST"
+      }
+    },
+    {
+      "id": 2,
+      "name": "Gmail Trigger",
+      "type": "n8n-nodes-base.gmailTrigger",
+      "typeVersion": 1,
+      "position": [
+        100,
+        300
+      ],
+      "parameters": {
+        "labelNames": [
+          "Conversaciones"
+        ],
+        "format": "resolved"
+      }
+    },
+    {
+      "id": 3,
+      "name": "Normalizar Entrada",
+      "type": "n8n-nodes-base.function",
+      "typeVersion": 1,
+      "position": [
+        300,
+        200
+      ],
+      "parameters": {
+        "functionCode": "\nreturn [{\n  json: {\n    mensaje: $json.body || $json.text || $json.snippet,\n    canal: $node[\"WhatsApp Webhook\"] ? 'whatsapp' : 'email',\n    remitente: $json.from || $json.email || $json.sender || 'desconocido'\n  }\n}];\n"
+      }
+    },
+    {
+      "id": 4,
+      "name": "Consultar Notion Tours",
+      "type": "n8n-nodes-base.notion",
+      "typeVersion": 1,
+      "position": [
+        500,
+        200
+      ],
+      "parameters": {
+        "resource": "database",
+        "operation": "getAll",
+        "databaseId": "TU_DB_ID_TOURS"
+      }
+    },
+    {
+      "id": 5,
+      "name": "IA Genera Respuesta",
+      "type": "n8n-nodes-base.openai",
+      "typeVersion": 1,
+      "position": [
+        700,
+        200
+      ],
+      "parameters": {
+        "model": "gpt-4",
+        "messages": [
+          {
+            "role": "system",
+            "content": "Eres un asistente inteligente que responde preguntas de clientes sobre servicios y productos. Usa los datos de Notion como referencia para contestar claramente."
+          },
+          {
+            "role": "user",
+            "content": "Mensaje del cliente: {{$json.mensaje}}\n\nInformación de base de datos: {{$node[\"Consultar Notion Tours\"].json}}"
+          }
+        ]
+      }
+    },
+    {
+      "id": 6,
+      "name": "Enviar WhatsApp",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 1,
+      "position": [
+        900,
+        100
+      ],
+      "parameters": {
+        "url": "https://graph.facebook.com/v17.0/YOUR_PHONE_NUMBER_ID/messages",
+        "method": "POST",
+        "bodyParametersUi": {
+          "parameter": [
+            {
+              "name": "messaging_product",
+              "value": "whatsapp"
+            },
+            {
+              "name": "to",
+              "value": "={{$json.remitente}}"
+            },
+            {
+              "name": "type",
+              "value": "text"
+            },
+            {
+              "name": "text",
+              "value": "{\"body\": \"{{$json[\"choices\"][0][\"message\"][\"content\"]}}\"}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": 7,
+      "name": "Enviar Email",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 1,
+      "position": [
+        900,
+        300
+      ],
+      "parameters": {
+        "to": "={{$json.remitente}}",
+        "subject": "Tu consulta sobre nuestros servicios",
+        "message": "={{$json[\"choices\"][0][\"message\"][\"content\"]}}"
+      }
+    },
+    {
+      "id": 8,
+      "name": "¿Respuesta válida?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        900,
+        200
+      ],
+      "parameters": {
+        "conditions": {
+          "string": [
+            {
+              "value1": "={{$json[\"choices\"][0][\"message\"][\"content\"]}}",
+              "operation": "isEmpty"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": 9,
+      "name": "Notificar agente humano",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 1,
+      "position": [
+        1100,
+        200
+      ],
+      "parameters": {
+        "to": "you@example.com",
+        "subject": "⚠️ Atención requerida - IA sin respuesta",
+        "text": "El bot no pudo responder al cliente: {{$json.remitente}}.\n\nMensaje: {{$json.mensaje}}"
+      }
+    }
+  ],
+  "connections": {
+    "WhatsApp Webhook": {
+      "main": [
+        [
+          {
+            "node": "Normalizar Entrada",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gmail Trigger": {
+      "main": [
+        [
+          {
+            "node": "Normalizar Entrada",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalizar Entrada": {
+      "main": [
+        [
+          {
+            "node": "Consultar Notion Tours",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Consultar Notion Tours": {
+      "main": [
+        [
+          {
+            "node": "IA Genera Respuesta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "IA Genera Respuesta": {
+      "main": [
+        [
+          {
+            "node": "¿Respuesta válida?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "¿Respuesta válida?": {
+      "main": [
+        [
+          {
+            "node": "Notificar agente humano",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Enviar WhatsApp",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Enviar Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {},
+  "tags": [],
+  "version": 1,
+  "active": false
+}
