@@ -29,9 +29,11 @@ Gmail Trigger ─────┘                                                
 ## Stack
 n8n · OpenAI (GPT) · Notion · WhatsApp (HTTP API) · Gmail (send + trigger) · Email (human notification)
 
+> The LLM step is OpenAI-compatible, so any provider can plug in. My production bots run GLM-5.3-flash through Ollama Cloud.
+
 ## Run it
 1. Import `workflow.json` into your n8n.
-2. Copy `.env.example` → set your own credentials in n8n's Credentials manager (this template ships none).
+2. Set your own credentials in n8n's Credentials manager (this template ships none).
 3. Point `databaseId` in "Consultar Notion Tours" at your own Notion database.
 4. Set the human-fallback recipient in "Notificar agente humano" (currently `you@example.com` placeholder)
    to whoever should receive escalations.
@@ -47,4 +49,4 @@ n8n · OpenAI (GPT) · Notion · WhatsApp (HTTP API) · Gmail (send + trigger) �
 ## License
 MIT — use it, fork it, build on it.
 
-— **Mateo Camargo** · AI Automation Engineer · [LinkedIn](https://linkedin.com/in/mateo-camargo) · [site](https://synthory.notion.site/mateo-camargo)
+— **Mateo Camargo** · AI Automation Engineer · [LinkedIn](https://linkedin.com/in/mateo-camargo) · [site](https://mateo-camargo.com)
